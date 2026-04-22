@@ -1,0 +1,1024 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Evaluación de Factibilidad en Proyectos de Software</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,wght@0,300;0,400;0,500;1,300&display=swap" rel="stylesheet" />
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  tailwind.config = {
+    theme: {
+      extend: {
+        colors: {
+          navy:   { 950:'#020917', 900:'#050f22', 800:'#091833', 700:'#0d2145', 600:'#102956' },
+          steel:  { 700:'#374151', 600:'#4b5563', 500:'#6b7280', 400:'#9ca3af', 300:'#d1d5db' },
+          neon:   { 500:'#00ff9d', 400:'#33ffb2', 300:'#66ffc7' },
+          elec:   { 500:'#3b82f6', 400:'#60a5fa', 300:'#93c5fd' },
+          amber:  { 400:'#fbbf24' },
+          rose:   { 500:'#f43f5e' },
+        },
+        fontFamily: {
+          display: ['Syne', 'sans-serif'],
+          body:    ['DM Sans', 'sans-serif'],
+        },
+      }
+    }
+  }
+</script>
+<style>
+  :root {
+    --navy-950: #020917;
+    --navy-900: #050f22;
+    --navy-800: #091833;
+    --neon:     #00ff9d;
+    --elec:     #3b82f6;
+    --glow-neon: 0 0 20px rgba(0,255,157,0.4);
+    --glow-elec: 0 0 20px rgba(59,130,246,0.4);
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  html { scroll-behavior: smooth; }
+
+  body {
+    background: var(--navy-950);
+    color: #e2e8f0;
+    font-family: 'DM Sans', sans-serif;
+    line-height: 1.7;
+    overflow-x: hidden;
+  }
+
+  /* ── SCROLLBAR ── */
+  ::-webkit-scrollbar { width: 6px; }
+  ::-webkit-scrollbar-track { background: var(--navy-900); }
+  ::-webkit-scrollbar-thumb { background: var(--elec); border-radius: 3px; }
+
+  /* ── GRID BG ── */
+  .grid-bg {
+    background-image:
+      linear-gradient(rgba(59,130,246,.06) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(59,130,246,.06) 1px, transparent 1px);
+    background-size: 40px 40px;
+  }
+
+  /* ── GLOW EFFECTS ── */
+  .glow-neon  { box-shadow: var(--glow-neon); }
+  .glow-elec  { box-shadow: var(--glow-elec); }
+  .text-neon  { color: var(--neon); }
+  .text-elec  { color: var(--elec); }
+
+  /* ── NAV ── */
+  nav {
+    position: fixed; top: 0; left: 0; right: 0; z-index: 100;
+    background: rgba(2,9,23,.85);
+    backdrop-filter: blur(16px);
+    border-bottom: 1px solid rgba(59,130,246,.15);
+  }
+
+  /* ── HERO ── */
+  .hero-gradient {
+    background: radial-gradient(ellipse 80% 60% at 50% -10%, rgba(59,130,246,.25) 0%, transparent 60%),
+                radial-gradient(ellipse 50% 40% at 80% 80%, rgba(0,255,157,.1) 0%, transparent 50%),
+                var(--navy-950);
+  }
+
+  /* ── SECTION TITLES ── */
+  .section-tag {
+    display: inline-flex; align-items: center; gap: 8px;
+    font-family: 'Syne', sans-serif; font-size: .7rem; font-weight: 700;
+    letter-spacing: .15em; text-transform: uppercase;
+    color: var(--neon);
+    background: rgba(0,255,157,.08);
+    border: 1px solid rgba(0,255,157,.2);
+    border-radius: 2px; padding: 4px 12px;
+  }
+
+  /* ── CARDS ── */
+  .card {
+    background: rgba(9,24,51,.7);
+    border: 1px solid rgba(59,130,246,.15);
+    border-radius: 12px;
+    transition: border-color .3s, transform .3s, box-shadow .3s;
+  }
+  .card:hover {
+    border-color: rgba(59,130,246,.5);
+    transform: translateY(-4px);
+    box-shadow: 0 12px 40px rgba(0,0,0,.4), var(--glow-elec);
+  }
+
+  /* ── ACCORDION ── */
+  .accordion-content {
+    max-height: 0; overflow: hidden;
+    transition: max-height .45s cubic-bezier(.4,0,.2,1), padding .3s;
+  }
+  .accordion-content.open { max-height: 1000px; }
+  .accordion-icon { transition: transform .3s; }
+  .accordion-icon.open { transform: rotate(180deg); }
+
+  /* ── MATRIX TABLE ── */
+  .matrix-cell {
+    cursor: pointer;
+    border-radius: 6px;
+    transition: all .2s;
+    font-weight: 600; font-size: .85rem;
+    user-select: none;
+  }
+  .score-1 { background: rgba(244,63,94,.2);  border: 1px solid rgba(244,63,94,.5);  color: #f87171; }
+  .score-2 { background: rgba(251,191,36,.15); border: 1px solid rgba(251,191,36,.4); color: #fbbf24; }
+  .score-3 { background: rgba(0,255,157,.15);  border: 1px solid rgba(0,255,157,.4);  color: #00ff9d; }
+  .score-0 { background: rgba(75,85,99,.2);    border: 1px solid rgba(75,85,99,.3);   color: #6b7280; }
+
+  /* ── QUIZ ── */
+  .quiz-option {
+    cursor: pointer;
+    padding: 10px 16px;
+    border-radius: 8px;
+    border: 1px solid rgba(59,130,246,.2);
+    background: rgba(9,24,51,.5);
+    transition: all .2s;
+    font-size: .9rem;
+  }
+  .quiz-option:hover { border-color: rgba(59,130,246,.6); background: rgba(59,130,246,.1); }
+  .quiz-option.correct { border-color: rgba(0,255,157,.6); background: rgba(0,255,157,.1); color: #00ff9d; }
+  .quiz-option.incorrect { border-color: rgba(244,63,94,.6); background: rgba(244,63,94,.1); color: #f87171; }
+
+  /* ── PROGRESS BAR ── */
+  .progress-bar { height: 4px; border-radius: 2px; background: rgba(59,130,246,.15); }
+  .progress-fill {
+    height: 100%; border-radius: 2px;
+    background: linear-gradient(90deg, var(--elec), var(--neon));
+    transition: width .6s ease;
+  }
+
+  /* ── TIMELINE ── */
+  .timeline-line {
+    position: absolute; left: 20px; top: 0; bottom: 0; width: 2px;
+    background: linear-gradient(180deg, var(--elec), var(--neon));
+  }
+
+  /* ── IMPACT MATRIX ── */
+  .quadrant {
+    border-radius: 8px; padding: 16px;
+    display: flex; flex-direction: column; gap: 8px;
+    min-height: 120px; cursor: default;
+    transition: all .3s;
+  }
+  .quadrant:hover { transform: scale(1.02); }
+
+  /* ── CASE CARD FLIP ── */
+  .flip-card { perspective: 1000px; }
+  .flip-inner {
+    position: relative; width: 100%; min-height: 280px;
+    transform-style: preserve-3d;
+    transition: transform .6s;
+  }
+  .flip-card.flipped .flip-inner { transform: rotateY(180deg); }
+  .flip-front, .flip-back {
+    position: absolute; inset: 0;
+    backface-visibility: hidden;
+    border-radius: 12px;
+    padding: 24px;
+  }
+  .flip-back { transform: rotateY(180deg); }
+
+  /* ── ANIMATIONS ── */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(30px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes pulse-neon {
+    0%, 100% { box-shadow: 0 0 10px rgba(0,255,157,.3); }
+    50%       { box-shadow: 0 0 25px rgba(0,255,157,.7); }
+  }
+  @keyframes float {
+    0%, 100% { transform: translateY(0px); }
+    50%       { transform: translateY(-8px); }
+  }
+  .fade-up { animation: fadeUp .7s ease both; }
+  .pulse-neon { animation: pulse-neon 2.5s ease-in-out infinite; }
+  .float { animation: float 4s ease-in-out infinite; }
+
+  /* Stagger delays */
+  .delay-1 { animation-delay: .1s; }
+  .delay-2 { animation-delay: .2s; }
+  .delay-3 { animation-delay: .3s; }
+  .delay-4 { animation-delay: .4s; }
+
+  /* Gradient text */
+  .gradient-text {
+    background: linear-gradient(135deg, #60a5fa 0%, #00ff9d 100%);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  /* Section divider */
+  .section-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(59,130,246,.4), transparent);
+  }
+
+  /* Tooltip */
+  .tooltip { position: relative; }
+  .tooltip .tip {
+    position: absolute; bottom: calc(100% + 8px); left: 50%; transform: translateX(-50%);
+    background: #0d2145; border: 1px solid rgba(59,130,246,.3);
+    color: #cbd5e1; font-size: .75rem; padding: 6px 10px; border-radius: 6px;
+    white-space: nowrap; pointer-events: none; opacity: 0; transition: opacity .2s;
+    z-index: 50;
+  }
+  .tooltip:hover .tip { opacity: 1; }
+
+  /* Score badge */
+  .score-badge {
+    display: inline-flex; align-items: center; justify-content: center;
+    width: 48px; height: 48px; border-radius: 50%;
+    font-family: 'Syne', sans-serif; font-weight: 700; font-size: 1.1rem;
+  }
+
+  /* Mobile nav toggle */
+  #nav-menu { display: none; }
+  @media (max-width: 768px) {
+    #nav-links { display: none; flex-direction: column; gap: 4px; }
+    #nav-links.open { display: flex; }
+    #nav-toggle { display: flex; }
+  }
+  #nav-toggle { display: none; }
+</style>
+</head>
+<body class="font-body">
+
+<!-- ═══════════════════════════════════════════════════ NAV -->
+<nav>
+  <div class="max-w-7xl mx-auto px-4 py-3 flex items-center justify-between">
+    <a href="#hero" class="flex items-center gap-2">
+      <div class="w-7 h-7 rounded bg-gradient-to-br from-blue-500 to-neon-500 flex items-center justify-center text-xs font-bold text-navy-950 font-display">EF</div>
+      <span class="font-display font-700 text-sm tracking-wide text-slate-200">FactibilidadSW</span>
+    </a>
+    <div id="nav-links" class="hidden md:flex items-center gap-1 text-xs font-display font-600 tracking-wide">
+      <a href="#modulo1" class="px-3 py-1.5 rounded hover:bg-blue-900/30 text-steel-400 hover:text-white transition-colors">M1 Fundamentos</a>
+      <a href="#modulo2" class="px-3 py-1.5 rounded hover:bg-blue-900/30 text-steel-400 hover:text-white transition-colors">M2 Pilares</a>
+      <a href="#modulo3" class="px-3 py-1.5 rounded hover:bg-blue-900/30 text-steel-400 hover:text-white transition-colors">M3 Herramientas</a>
+      <a href="#modulo4" class="px-3 py-1.5 rounded hover:bg-blue-900/30 text-steel-400 hover:text-white transition-colors">M4 Casos</a>
+      <a href="#quiz"    class="px-3 py-1.5 rounded hover:bg-blue-900/30 text-steel-400 hover:text-white transition-colors">Quiz</a>
+    </div>
+    <button id="nav-toggle" class="md:hidden text-steel-400 p-2" onclick="document.getElementById('nav-links').classList.toggle('open')">
+      <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+    </button>
+  </div>
+</nav>
+
+<!-- ═══════════════════════════════════════════════════ HERO -->
+<section id="hero" class="hero-gradient grid-bg min-h-screen flex items-center justify-center pt-16">
+  <div class="max-w-5xl mx-auto px-6 text-center py-20">
+    <div class="section-tag mb-6 fade-up">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5"><path d="M12 2L2 7l10 5 10-5-10-5zM2 17l10 5 10-5M2 12l10 5 10-5"/></svg>
+      Guía Técnica y Estratégica
+    </div>
+    <h1 class="font-display font-800 text-4xl md:text-6xl lg:text-7xl leading-tight mb-6 fade-up delay-1">
+      Evaluación de<br/>
+      <span class="gradient-text">Factibilidad</span><br/>
+      en Proyectos de Software
+    </h1>
+    <p class="text-steel-400 text-lg md:text-xl max-w-2xl mx-auto mb-10 fade-up delay-2">
+      Una guía paso a paso, interactiva y basada en casos reales para determinar si tu proyecto de software puede — y debe — llevarse a cabo.
+    </p>
+    <div class="flex flex-wrap gap-4 justify-center fade-up delay-3">
+      <a href="#modulo1" class="px-8 py-3 bg-gradient-to-r from-blue-600 to-blue-500 text-white font-display font-600 rounded-lg hover:from-blue-500 hover:to-blue-400 transition-all glow-elec text-sm tracking-wide">
+        Comenzar →
+      </a>
+      <a href="#modulo3" class="px-8 py-3 border border-neon-500/40 text-neon-500 font-display font-600 rounded-lg hover:bg-neon-500/10 transition-all text-sm tracking-wide">
+        Ir al Simulador
+      </a>
+    </div>
+
+    <!-- Stat pills -->
+    <div class="flex flex-wrap justify-center gap-4 mt-16 fade-up delay-4">
+      <div class="card px-5 py-3 text-center">
+        <div class="font-display font-800 text-2xl text-neon-500">4</div>
+        <div class="text-steel-500 text-xs mt-0.5">Módulos</div>
+      </div>
+      <div class="card px-5 py-3 text-center">
+        <div class="font-display font-800 text-2xl text-elec-400">3</div>
+        <div class="text-steel-500 text-xs mt-0.5">Pilares Clave</div>
+      </div>
+      <div class="card px-5 py-3 text-center">
+        <div class="font-display font-800 text-2xl text-amber-400">2</div>
+        <div class="text-steel-500 text-xs mt-0.5">Casos Reales</div>
+      </div>
+      <div class="card px-5 py-3 text-center">
+        <div class="font-display font-800 text-2xl text-rose-500">1</div>
+        <div class="text-steel-500 text-xs mt-0.5">Simulador</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ═══════════════════════════════════════════════════ MÓDULO 1 -->
+<section id="modulo1" class="py-24 max-w-7xl mx-auto px-6">
+  <div class="section-tag mb-4">Módulo 1</div>
+  <h2 class="font-display font-800 text-3xl md:text-4xl mb-3">Fundamentos <span class="gradient-text">Críticos</span></h2>
+  <p class="text-steel-400 mb-12 max-w-2xl">Antes de analizar cualquier proyecto, debemos dominar la diferencia conceptual que todo estratega tecnológico necesita entender.</p>
+
+  <!-- Factibilidad vs Viabilidad -->
+  <div class="grid md:grid-cols-2 gap-6 mb-16">
+    <div class="card p-7 border-blue-500/30 hover:border-blue-400/60">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-lg bg-blue-600/20 border border-blue-500/30 flex items-center justify-center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#60a5fa" stroke-width="2"><circle cx="12" cy="12" r="10"/><path d="M12 8v4l3 3"/></svg>
+        </div>
+        <h3 class="font-display font-700 text-lg text-elec-400">Factibilidad</h3>
+      </div>
+      <p class="text-steel-400 text-sm mb-4">Responde la pregunta: <strong class="text-white">¿Podemos hacerlo?</strong> Evalúa la capacidad técnica, legal y organizacional de implementar el proyecto con los recursos disponibles <em>en este momento</em>.</p>
+      <div class="flex flex-wrap gap-2 mt-4">
+        <span class="text-xs px-2 py-1 rounded bg-blue-900/40 border border-blue-500/20 text-blue-300">Infraestructura</span>
+        <span class="text-xs px-2 py-1 rounded bg-blue-900/40 border border-blue-500/20 text-blue-300">Personal Técnico</span>
+        <span class="text-xs px-2 py-1 rounded bg-blue-900/40 border border-blue-500/20 text-blue-300">Marco Legal</span>
+        <span class="text-xs px-2 py-1 rounded bg-blue-900/40 border border-blue-500/20 text-blue-300">Estructura Org.</span>
+      </div>
+    </div>
+    <div class="card p-7 border-neon-500/30 hover:border-neon-400/60">
+      <div class="flex items-center gap-3 mb-4">
+        <div class="w-10 h-10 rounded-lg bg-neon-500/10 border border-neon-500/30 flex items-center justify-center">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#00ff9d" stroke-width="2"><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></svg>
+        </div>
+        <h3 class="font-display font-700 text-lg text-neon-500">Viabilidad</h3>
+      </div>
+      <p class="text-steel-400 text-sm mb-4">Responde la pregunta: <strong class="text-white">¿Vale la pena hacerlo?</strong> Evalúa la rentabilidad y sostenibilidad económica a largo plazo. Un proyecto factible puede ser no viable — y viceversa.</p>
+      <div class="flex flex-wrap gap-2 mt-4">
+        <span class="text-xs px-2 py-1 rounded bg-neon-500/10 border border-neon-500/20 text-neon-400">ROI Esperado</span>
+        <span class="text-xs px-2 py-1 rounded bg-neon-500/10 border border-neon-500/20 text-neon-400">Mercado Objetivo</span>
+        <span class="text-xs px-2 py-1 rounded bg-neon-500/10 border border-neon-500/20 text-neon-400">Sostenibilidad</span>
+        <span class="text-xs px-2 py-1 rounded bg-neon-500/10 border border-neon-500/20 text-neon-400">Proyección Fin.</span>
+      </div>
+    </div>
+  </div>
+
+  <!-- Diferenciador clave -->
+  <div class="card p-6 mb-16 bg-gradient-to-r from-navy-800/80 to-navy-700/40 border-amber-400/30">
+    <div class="flex gap-4 items-start">
+      <div class="w-9 h-9 rounded-full bg-amber-400/15 border border-amber-400/40 flex items-center justify-center flex-shrink-0 mt-0.5">
+        <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fbbf24" stroke-width="2"><path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z"/><line x1="12" y1="9" x2="12" y2="13"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
+      </div>
+      <div>
+        <p class="font-display font-600 text-amber-400 text-sm mb-1">Diferenciador Clave</p>
+        <p class="text-steel-300 text-sm">Un proyecto puede ser <strong class="text-white">técnicamente factible</strong> (tenemos los servidores, el equipo y las licencias) pero <strong class="text-white">económicamente no viable</strong> (el mercado es demasiado pequeño para recuperar la inversión). El análisis estratégico inteligente separa estas dos dimensiones antes de comprometer recursos.</p>
+      </div>
+    </div>
+  </div>
+
+  <!-- Ciclo de vida -->
+  <h3 class="font-display font-700 text-xl mb-8 text-white">El Ciclo de Vida de un Proyecto: De la Servilleta a la Ejecución</h3>
+  <div class="relative pl-12">
+    <div class="timeline-line"></div>
+    <div class="space-y-6" id="timeline">
+      <!-- Steps injected by JS -->
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ═══════════════════════════════════════════════════ MÓDULO 2 -->
+<section id="modulo2" class="py-24 bg-navy-900/50 grid-bg">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="section-tag mb-4">Módulo 2</div>
+    <h2 class="font-display font-800 text-3xl md:text-4xl mb-3">Los Tres <span class="gradient-text">Pilares</span> de la Factibilidad</h2>
+    <p class="text-steel-400 mb-12 max-w-2xl">Cada pilar debe evaluarse de forma independiente. Un fallo en cualquiera de ellos puede comprometer todo el proyecto.</p>
+
+    <!-- Pillar tabs -->
+    <div class="flex gap-2 mb-8 flex-wrap" id="pillar-tabs">
+      <button onclick="showPillar(0)" class="pillar-tab active px-5 py-2 rounded-lg font-display font-600 text-sm transition-all border border-blue-500/40 bg-blue-600/20 text-blue-300" data-idx="0">
+        01 — Técnica
+      </button>
+      <button onclick="showPillar(1)" class="pillar-tab px-5 py-2 rounded-lg font-display font-600 text-sm transition-all border border-steel-700/40 text-steel-400 hover:border-blue-500/40" data-idx="1">
+        02 — Organizacional
+      </button>
+      <button onclick="showPillar(2)" class="pillar-tab px-5 py-2 rounded-lg font-display font-600 text-sm transition-all border border-steel-700/40 text-steel-400 hover:border-blue-500/40" data-idx="2">
+        03 — Legal y Normativa
+      </button>
+    </div>
+
+    <!-- Pillar content panels -->
+    <div id="pillar-panels"></div>
+
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ═══════════════════════════════════════════════════ MÓDULO 3 -->
+<section id="modulo3" class="py-24 max-w-7xl mx-auto px-6">
+  <div class="section-tag mb-4">Módulo 3</div>
+  <h2 class="font-display font-800 text-3xl md:text-4xl mb-3">Herramientas de <span class="gradient-text">Decisión</span></h2>
+  <p class="text-steel-400 mb-12 max-w-2xl">Instrumentos analíticos para convertir la subjetividad en datos accionables.</p>
+
+  <!-- Matriz de Factibilidad -->
+  <div class="card p-6 md:p-8 mb-10">
+    <div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+      <div>
+        <h3 class="font-display font-700 text-xl text-white mb-1">Simulador: Matriz de Factibilidad y Viabilidad</h3>
+        <p class="text-steel-400 text-sm">Haz clic en cada celda para asignar puntuación. Cicla entre: <span class="score-0 px-2 py-0.5 rounded text-xs mx-1">Sin evaluar</span> <span class="score-1 px-2 py-0.5 rounded text-xs mx-1">Debilidad</span> <span class="score-2 px-2 py-0.5 rounded text-xs mx-1">Moderado</span> <span class="score-3 px-2 py-0.5 rounded text-xs mx-1">Fortaleza</span></p>
+      </div>
+      <div class="flex gap-3 items-center">
+        <div class="text-center">
+          <div id="total-score" class="font-display font-800 text-3xl text-neon-500">0</div>
+          <div class="text-xs text-steel-500">/ <span id="max-score">0</span> pts</div>
+        </div>
+        <button onclick="resetMatrix()" class="px-4 py-2 text-xs font-display font-600 rounded-lg border border-steel-600/40 text-steel-400 hover:text-white hover:border-steel-400/60 transition-all">
+          Reiniciar
+        </button>
+      </div>
+    </div>
+    <div class="overflow-x-auto">
+      <table class="w-full text-sm" id="matrix-table">
+        <thead>
+          <tr class="border-b border-navy-700/50">
+            <th class="text-left py-3 px-4 text-steel-400 font-display font-600 text-xs tracking-wide">Criterio de Evaluación</th>
+            <th class="text-center py-3 px-3 text-steel-400 font-display font-600 text-xs tracking-wide">Dimensión</th>
+            <th class="text-center py-3 px-3 text-steel-400 font-display font-600 text-xs tracking-wide w-28">Puntuación</th>
+            <th class="text-left py-3 px-4 text-steel-400 font-display font-600 text-xs tracking-wide">Observación</th>
+          </tr>
+        </thead>
+        <tbody id="matrix-body"></tbody>
+      </table>
+    </div>
+
+    <!-- Result gauge -->
+    <div class="mt-8 p-5 rounded-xl bg-navy-800/60 border border-navy-700/40" id="matrix-result">
+      <div class="flex flex-wrap gap-4 items-center justify-between">
+        <div>
+          <p class="text-steel-400 text-xs font-display font-600 tracking-wide mb-2">NIVEL DE FACTIBILIDAD GLOBAL</p>
+          <div class="progress-bar w-64 md:w-80">
+            <div class="progress-fill" id="matrix-progress" style="width:0%"></div>
+          </div>
+        </div>
+        <div id="matrix-verdict" class="font-display font-700 text-lg text-steel-500">Complete la evaluación</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Matriz de Impacto -->
+  <div class="card p-6 md:p-8">
+    <h3 class="font-display font-700 text-xl text-white mb-2">Matriz de Impacto vs Esfuerzo</h3>
+    <p class="text-steel-400 text-sm mb-6">Clasifica tus proyectos o funcionalidades para priorizar el portafolio de inversión tecnológica.</p>
+    <div class="grid grid-cols-2 gap-3 max-w-lg mx-auto">
+      <!-- Q2: Alto impacto, fácil -->
+      <div class="quadrant bg-neon-500/10 border border-neon-500/25 order-1">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-neon-500 font-display font-700 text-xs tracking-wide">QUICK WINS</span>
+          <span class="text-neon-500">⚡</span>
+        </div>
+        <p class="text-xs text-neon-400 font-600">Alto Impacto / Bajo Esfuerzo</p>
+        <p class="text-xs text-steel-400 mt-1">Prioridad máxima. Ejecutar de inmediato.</p>
+        <div class="mt-2 space-y-1" id="q2-items"></div>
+      </div>
+      <!-- Q1: Alto impacto, difícil -->
+      <div class="quadrant bg-elec-500/10 border border-elec-500/25 order-2">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-elec-400 font-display font-700 text-xs tracking-wide">GRANDES APUESTAS</span>
+          <span class="text-elec-400">🚀</span>
+        </div>
+        <p class="text-xs text-elec-300 font-600">Alto Impacto / Alto Esfuerzo</p>
+        <p class="text-xs text-steel-400 mt-1">Planificar con recursos dedicados.</p>
+        <div class="mt-2 space-y-1" id="q1-items"></div>
+      </div>
+      <!-- Q3: Bajo impacto, fácil -->
+      <div class="quadrant bg-amber-400/10 border border-amber-400/25 order-3">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-amber-400 font-display font-700 text-xs tracking-wide">RELLENO</span>
+          <span class="text-amber-400">🟡</span>
+        </div>
+        <p class="text-xs text-amber-300 font-600">Bajo Impacto / Bajo Esfuerzo</p>
+        <p class="text-xs text-steel-400 mt-1">Solo si hay capacidad ociosa.</p>
+        <div class="mt-2 space-y-1" id="q3-items"></div>
+      </div>
+      <!-- Q4: Bajo impacto, difícil -->
+      <div class="quadrant bg-rose-500/10 border border-rose-500/25 order-4">
+        <div class="flex items-center gap-2 mb-2">
+          <span class="text-rose-500 font-display font-700 text-xs tracking-wide">EVITAR</span>
+          <span class="text-rose-500">⛔</span>
+        </div>
+        <p class="text-xs text-rose-400 font-600">Bajo Impacto / Alto Esfuerzo</p>
+        <p class="text-xs text-steel-400 mt-1">Rechazar o rediseñar antes de ejecutar.</p>
+        <div class="mt-2 space-y-1" id="q4-items"></div>
+      </div>
+    </div>
+    <!-- Axis labels -->
+    <div class="flex justify-between max-w-lg mx-auto mt-3 px-1">
+      <span class="text-xs text-steel-500">← Bajo Esfuerzo</span>
+      <span class="text-xs text-steel-500">Alto Esfuerzo →</span>
+    </div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ═══════════════════════════════════════════════════ MÓDULO 4 -->
+<section id="modulo4" class="py-24 bg-navy-900/50 grid-bg">
+  <div class="max-w-7xl mx-auto px-6">
+    <div class="section-tag mb-4">Módulo 4</div>
+    <h2 class="font-display font-800 text-3xl md:text-4xl mb-3">Laboratorio de <span class="gradient-text">Casos Reales</span></h2>
+    <p class="text-steel-400 mb-4 max-w-2xl">Haz clic en cada tarjeta para revelar el análisis detallado y las lecciones aprendidas.</p>
+    <p class="text-steel-500 text-xs mb-10 flex items-center gap-1">
+      <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 15l6 6m-11-4a7 7 0 110-14 7 7 0 010 14z"/></svg>
+      Clic en la tarjeta para voltear y ver el análisis completo
+    </p>
+
+    <div class="grid md:grid-cols-2 gap-8" id="case-cards"></div>
+  </div>
+</section>
+
+<div class="section-divider"></div>
+
+<!-- ═══════════════════════════════════════════════════ QUIZ -->
+<section id="quiz" class="py-24 max-w-4xl mx-auto px-6">
+  <div class="section-tag mb-4">Autoevaluación</div>
+  <h2 class="font-display font-800 text-3xl md:text-4xl mb-3">Quiz de <span class="gradient-text">Activación</span></h2>
+  <p class="text-steel-400 mb-10 max-w-xl">Preguntas clave para validar si tu proyecto está listo para avanzar al siguiente nivel de análisis.</p>
+
+  <div class="card p-6 md:p-8">
+    <div class="flex items-center justify-between mb-6">
+      <span class="text-steel-400 text-sm font-display font-600" id="quiz-counter">Pregunta 1 de 8</span>
+      <div class="progress-bar w-40">
+        <div class="progress-fill" id="quiz-progress" style="width:12.5%"></div>
+      </div>
+    </div>
+
+    <div id="quiz-container"></div>
+
+    <div class="flex justify-between mt-8">
+      <button onclick="prevQuestion()" id="btn-prev" class="px-5 py-2 rounded-lg border border-steel-600/40 text-steel-400 text-sm font-display font-600 hover:border-steel-400/60 hover:text-white transition-all disabled:opacity-30" disabled>
+        ← Anterior
+      </button>
+      <button onclick="nextQuestion()" id="btn-next" class="px-5 py-2 rounded-lg bg-blue-600/20 border border-blue-500/40 text-blue-300 text-sm font-display font-600 hover:bg-blue-600/30 transition-all" disabled>
+        Siguiente →
+      </button>
+    </div>
+  </div>
+
+  <!-- Score panel (hidden until done) -->
+  <div id="quiz-result" class="card p-8 mt-6 text-center hidden">
+    <div class="font-display font-800 text-5xl gradient-text mb-2" id="quiz-final-score">0/8</div>
+    <p class="text-steel-400 mb-4" id="quiz-verdict-text"></p>
+    <button onclick="resetQuiz()" class="px-6 py-2 bg-gradient-to-r from-blue-600 to-blue-500 text-white rounded-lg font-display font-600 text-sm hover:from-blue-500 hover:to-blue-400 transition-all">
+      Reintentar
+    </button>
+  </div>
+</section>
+
+<!-- ═══════════════════════════════════════════════════ FOOTER -->
+<footer class="border-t border-navy-700/40 py-10 text-center">
+  <div class="font-display font-700 text-sm text-steel-500 tracking-wide">FactibilidadSW</div>
+  <p class="text-steel-600 text-xs mt-2">Guía educativa sobre evaluación de factibilidad en proyectos de software</p>
+</footer>
+
+<!-- ═══════════════════════════════════════════════════ JAVASCRIPT -->
+<script>
+// ─── DATA ───────────────────────────────────────────────────────────────────
+
+const timelineSteps = [
+  { label: "Idea Embrionaria", sub: "En Servilleta", color: "#6b7280", desc: "Un problema detectado, una hipótesis de solución. Sin estructura formal. El punto de partida de todo proyecto de innovación." },
+  { label: "Perfil del Proyecto", color: "#60a5fa", desc: "Descripción inicial del alcance, usuarios objetivos, tecnologías candidatas y estimaciones muy preliminares de costo y tiempo." },
+  { label: "Pre-Factibilidad", color: "#a78bfa", desc: "Análisis rápido de las principales dimensiones. Confirma que vale la pena invertir en un estudio profundo. Filtra el 70% de las ideas." },
+  { label: "Factibilidad", color: "#00ff9d", desc: "Estudio exhaustivo técnico, organizacional, legal y económico. Produce el documento definitivo que fundamenta la decisión de invertir o no." },
+  { label: "Ejecución", color: "#fbbf24", desc: "Con la factibilidad aprobada, comienza el ciclo de vida de desarrollo: análisis, diseño, implementación, pruebas y despliegue." },
+];
+
+const pillars = [
+  {
+    title: "Factibilidad Técnica",
+    icon: `<path d="M9 3H5a2 2 0 00-2 2v4m6-6h10a2 2 0 012 2v4M9 3v18m0 0h10a2 2 0 002-2V9M9 21H5a2 2 0 01-2-2V9m0 0h18"/>`,
+    color: "#60a5fa",
+    colorClass: "blue",
+    sections: [
+      { title: "Infraestructura de Hardware", items: ["Servidores físicos o cloud (CPU, RAM, almacenamiento)", "Dispositivos de usuario final (terminales, móviles)", "Sistemas de backup y recuperación ante desastres", "Latencia y ancho de banda de red"] },
+      { title: "Infraestructura de Software", items: ["Sistemas operativos y plataformas base", "Licencias de herramientas de desarrollo (IDEs, DBs)", "Frameworks y bibliotecas necesarias", "Entornos de CI/CD y control de versiones"] },
+      { title: "Personal Técnico", items: ["¿Se tiene el equipo requerido internamente?", "Brechas de habilidades identificadas", "Necesidad de contratación o capacitación", "Tiempo de onboarding estimado"] },
+      { title: "Tipos de Proyecto", items: ["<strong>Desarrollo:</strong> Creación desde cero — mayor costo y riesgo", "<strong>Equipamiento:</strong> Adquisición de solución existente (COTS)", "<strong>Mejora:</strong> Optimización de sistema actual — menor riesgo"] },
+    ]
+  },
+  {
+    title: "Factibilidad Organizacional",
+    icon: `<path d="M17 21v-2a4 4 0 00-4-4H5a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M23 21v-2a4 4 0 00-3-3.87M16 3.13a4 4 0 010 7.75"/>`,
+    color: "#a78bfa",
+    colorClass: "purple",
+    sections: [
+      { title: "Estructura de la Empresa", items: ["<strong>Matricial:</strong> Recursos compartidos entre proyectos (más flexible)", "<strong>Funcional:</strong> Organizada por departamentos (más rígida)", "<strong>Por Proyectos:</strong> Equipos dedicados (más ágil pero costosa)"] },
+      { title: "Cultura Organizacional", items: ["Resistencia al cambio tecnológico del personal", "Madurez en gestión de proyectos (PMBOK, Agile)", "Apoyo ejecutivo y patrocinio visible", "Experiencias previas con proyectos similares"] },
+      { title: "Capacidad de Absorción", items: ["Carga de trabajo actual del equipo", "Paralelismo con otros proyectos en curso", "Disponibilidad de líderes clave", "Dependencias de terceros o vendors"] },
+    ]
+  },
+  {
+    title: "Factibilidad Legal y Normativa",
+    icon: `<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>`,
+    color: "#00ff9d",
+    colorClass: "green",
+    sections: [
+      { title: "Constitución y Estructura Legal", items: ["Tipo societario adecuado para el proyecto", "Socios, porcentajes de participación y acuerdos", "Registro de marca y propiedad intelectual", "Contratos con clientes, proveedores y empleados"] },
+      { title: "Licenciamiento de Software", items: ["Licencias comerciales vs. Open Source (GPL, MIT, Apache)", "Restricciones de redistribución y modificación", "Auditorías de cumplimiento (license compliance)", "Acuerdos de nivel de servicio con proveedores SaaS"] },
+      { title: "Leyes de Protección de Datos", items: ["GDPR (Europa), CCPA (California), Ley 19.628 (Chile)", "Consentimiento informado y gestión del dato personal", "Responsabilidades del Controlador vs. Procesador de datos", "Protocolos de notificación ante brechas de seguridad"] },
+      { title: "Regulaciones Sectoriales", items: ["Finanzas: PCI-DSS, Basilea III, CMFCH", "Salud: HIPAA (EEUU), normativa MINSAL (Chile)", "Telecomunicaciones: Normativas SUBTEL", "Exportación de tecnología y controles de cifrado"] },
+    ]
+  }
+];
+
+const matrixCriteria = [
+  { label: "Habilidades del equipo técnico disponibles",   dim: "Técnica" },
+  { label: "Infraestructura tecnológica existente",        dim: "Técnica" },
+  { label: "Tiempo requerido vs. capacidad disponible",    dim: "Técnica" },
+  { label: "Apoyo y patrocinio de la dirección",          dim: "Organizacional" },
+  { label: "Cultura de adopción tecnológica",              dim: "Organizacional" },
+  { label: "Compatibilidad con estructura organizacional", dim: "Organizacional" },
+  { label: "Cumplimiento del marco legal vigente",         dim: "Legal" },
+  { label: "Licencias de software requeridas",             dim: "Legal" },
+  { label: "Protección de datos y privacidad",             dim: "Legal" },
+  { label: "ROI estimado y retorno del mercado",           dim: "Viabilidad" },
+  { label: "Sostenibilidad financiera a 3 años",           dim: "Viabilidad" },
+  { label: "Ventaja competitiva diferenciada",             dim: "Viabilidad" },
+];
+
+const impactItems = {
+  q1: ["Migración a microservicios", "Sistema ERP a medida"],
+  q2: ["Automatización de reportes", "Portal self-service de cliente"],
+  q3: ["Actualizar UI interna legacy", "Migrar docs a Notion"],
+  q4: ["IA generativa sin caso de uso", "Blockchain sin necesidad real"],
+};
+
+const caseStudies = [
+  {
+    title: "Silk Road",
+    tag: "Caso de Fracaso Legal",
+    tagColor: "rose",
+    emoji: "⚖️",
+    front: "Un marketplace de fama mundial que dominó su nicho técnicamente durante años. ¿Qué salió mal? Haz clic para descubrir el análisis de factibilidad.",
+    back_title: "Lección: Brillante técnicamente, inviable legalmente",
+    back_color: "rose",
+    analysis: [
+      { icon: "✅", label: "Factibilidad Técnica", text: "ALTA. Arquitectura Tor, pagos en Bitcoin y sistema de escrow funcionaron perfectamente por años.", good: true },
+      { icon: "✅", label: "Factibilidad Organizacional", text: "ALTA. Equipo anónimo coordinado globalmente con estructura operativa eficiente.", good: true },
+      { icon: "❌", label: "Factibilidad Legal", text: "NULA. Operación en mercado negro de sustancias ilegales violaba múltiples legislaciones federales de EEUU.", good: false },
+      { icon: "❌", label: "Viabilidad", text: "INSOSTENIBLE. Sin marco legal, cualquier flujo de ingresos es trazable y puede ser confiscado.", good: false },
+    ],
+    lesson: "La innovación técnica no puede ignorar el marco jurídico. Una sola dimensión en rojo puede anular todas las demás.",
+  },
+  {
+    title: "Minería de Criptomonedas",
+    tag: "Transformación de Idea a Proyecto",
+    tagColor: "neon",
+    emoji: "⛏️",
+    front: "Una idea en servilleta: 'Montar una granja de minería'. ¿Cómo se transforma en un proyecto sólido? Haz clic para ver el proceso de pre-factibilidad.",
+    back_title: "De la idea embrionaria al proyecto viable",
+    back_color: "neon",
+    analysis: [
+      { icon: "🔍", label: "Idea Inicial", text: "Comprar GPUs, minar Bitcoin o Ethereum y vender los coins.", good: true },
+      { icon: "⚡", label: "Pre-Factibilidad Técnica", text: "Consumo eléctrico: ~3.5kW por rig. Se requiere instalación trifásica, refrigeración activa y UPS dedicado.", good: true },
+      { icon: "📋", label: "Factibilidad Legal", text: "En Chile: actividad tributaria en 2da Categoría. Declarar ingresos, IVA en venta de equipos, regulación SII.", good: true },
+      { icon: "📊", label: "Viabilidad Económica", text: "Break-even a ~14 meses con precio BTC > $40k. Altamente dependiente de difficulty adjustment y precio de energía.", good: true },
+    ],
+    lesson: "Cualquier idea puede convertirse en un proyecto viable si se somete a un proceso riguroso de pre-factibilidad en todas las dimensiones.",
+  }
+];
+
+const quizQuestions = [
+  {
+    q: "¿Se tiene el personal técnico requerido o es necesario contratar?",
+    options: ["Tenemos todo el equipo capacitado internamente", "Necesitamos contratar 1-2 roles específicos", "Requerimos un equipo completamente nuevo", "No hemos evaluado el talento disponible"],
+    correct: 0,
+    explanation: "La respuesta ideal es contar con el equipo interno. Si necesitas contratar, debes incluir ese costo y tiempo en el análisis de factibilidad. No evaluar el talento es un riesgo crítico.",
+  },
+  {
+    q: "¿El proyecto cumple con las normativas legales vigentes en todas las jurisdicciones donde operará?",
+    options: ["Sí, hemos consultado asesoría legal especializada", "Creemos que sí, pero no hemos verificado formalmente", "No aplica para nuestra industria", "No hemos revisado el marco legal aún"],
+    correct: 0,
+    explanation: "La verificación legal formal es obligatoria. El caso Silk Road demuestra que omitir este paso puede destruir un proyecto técnicamente brillante.",
+  },
+  {
+    q: "¿Cuál es la principal diferencia entre factibilidad y viabilidad?",
+    options: ["Son sinónimos, ambas evalúan lo mismo", "Factibilidad evalúa si podemos hacerlo; viabilidad si vale la pena hacerlo", "Viabilidad es técnica; factibilidad es económica", "La factibilidad solo aplica a proyectos de software"],
+    correct: 1,
+    explanation: "Correcto. Factibilidad = capacidad de implementar. Viabilidad = rentabilidad y sostenibilidad. Un proyecto puede ser factible pero no viable, y viceversa.",
+  },
+  {
+    q: "En la Matriz de Impacto, ¿qué tipo de proyecto se debe priorizar primero?",
+    options: ["Alto Impacto / Alto Esfuerzo — son los más importantes", "Alto Impacto / Bajo Esfuerzo — los Quick Wins", "Bajo Impacto / Bajo Esfuerzo — son los más seguros", "Bajo Impacto / Alto Esfuerzo — generan aprendizaje"],
+    correct: 1,
+    explanation: "Los Quick Wins (alto impacto, bajo esfuerzo) generan valor inmediato con menor riesgo y demuestran capacidad de entrega. Son el punto de partida ideal.",
+  },
+  {
+    q: "¿Qué tipo de estructura organizacional es más adecuada para proyectos de alta innovación con equipos especializados?",
+    options: ["Funcional — organizada por departamentos", "Matricial — recursos compartidos entre proyectos", "Por Proyectos — equipos dedicados y autónomos", "Ninguna estructura formal es necesaria"],
+    correct: 2,
+    explanation: "La estructura por proyectos otorga mayor autonomía, foco y agilidad a equipos de innovación, aunque es la más costosa. Ideal para proyectos críticos y de alta complejidad.",
+  },
+  {
+    q: "¿Cuál es el primer paso antes de comprometer recursos en un proyecto de software?",
+    options: ["Comenzar el desarrollo con un MVP", "Realizar el perfil del proyecto y la pre-factibilidad", "Contratar al equipo de desarrollo completo", "Diseñar la arquitectura técnica definitiva"],
+    correct: 1,
+    explanation: "El ciclo correcto es: Idea → Perfil → Pre-Factibilidad → Factibilidad → Ejecución. Saltarse los primeros pasos es una de las causas más comunes de fracaso en proyectos TI.",
+  },
+  {
+    q: "¿Qué implica una puntuación de '1 — Debilidad' en la Matriz de Factibilidad?",
+    options: ["El criterio es una fortaleza del proyecto", "El criterio es neutro o en desarrollo", "El criterio representa una debilidad o riesgo que debe mitigarse", "El criterio no aplica para este proyecto"],
+    correct: 2,
+    explanation: "Una puntuación de 1 indica un riesgo significativo que requiere un plan de mitigación antes de avanzar. Múltiples puntuaciones de 1 pueden ser señal de que el proyecto no está listo.",
+  },
+  {
+    q: "¿Cuál de las siguientes NO es una consideración de la factibilidad técnica?",
+    options: ["Capacidad de almacenamiento en servidores", "Ancho de banda y latencia de red", "Proyección de ingresos a 3 años", "Licencias de herramientas de desarrollo"],
+    correct: 2,
+    explanation: "La proyección de ingresos a 3 años es un elemento de viabilidad económica, no de factibilidad técnica. La factibilidad técnica se enfoca en los recursos y capacidades de implementación.",
+  },
+];
+
+// ─── STATE ──────────────────────────────────────────────────────────────────
+let matrixScores = new Array(matrixCriteria.length).fill(0);
+let currentPillar = 0;
+let currentQuestion = 0;
+let quizAnswers = new Array(quizQuestions.length).fill(null);
+let quizSelected = new Array(quizQuestions.length).fill(null);
+
+// ─── TIMELINE ───────────────────────────────────────────────────────────────
+function buildTimeline() {
+  const container = document.getElementById('timeline');
+  container.innerHTML = timelineSteps.map((s, i) => `
+    <div class="relative pl-8 pb-2">
+      <div class="absolute left-[-27px] top-1 w-10 h-10 rounded-full flex items-center justify-center border-2" style="background:${s.color}20;border-color:${s.color}60">
+        <span class="font-display font-800 text-xs" style="color:${s.color}">${i+1}</span>
+      </div>
+      <div class="card p-5 cursor-pointer" onclick="toggleAccordion('tl-${i}')">
+        <div class="flex items-center justify-between">
+          <div>
+            <span class="font-display font-700 text-white text-sm">${s.label}</span>
+            ${s.sub ? `<span class="text-xs ml-2 px-2 py-0.5 rounded" style="background:${s.color}20;color:${s.color}">${s.sub}</span>` : ''}
+          </div>
+          <svg class="accordion-icon w-4 h-4 text-steel-500" id="icon-tl-${i}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="6 9 12 15 18 9"/></svg>
+        </div>
+        <div class="accordion-content" id="tl-${i}">
+          <p class="text-steel-400 text-sm mt-3">${s.desc}</p>
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function toggleAccordion(id) {
+  const content = document.getElementById(id);
+  const icon = document.getElementById('icon-' + id);
+  content.classList.toggle('open');
+  icon.classList.toggle('open');
+}
+
+// ─── PILLAR TABS ─────────────────────────────────────────────────────────────
+function buildPillars() {
+  const container = document.getElementById('pillar-panels');
+  container.innerHTML = pillars.map((p, i) => `
+    <div class="pillar-panel ${i === 0 ? '' : 'hidden'}" id="panel-${i}">
+      <div class="card p-6 md:p-8">
+        <div class="flex items-center gap-4 mb-6">
+          <div class="w-12 h-12 rounded-xl flex items-center justify-center border" style="background:${p.color}18;border-color:${p.color}40">
+            <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="${p.color}" stroke-width="1.8">${p.icon}</svg>
+          </div>
+          <h3 class="font-display font-700 text-xl" style="color:${p.color}">${p.title}</h3>
+        </div>
+        <div class="grid md:grid-cols-2 gap-4">
+          ${p.sections.map(sec => `
+            <div class="p-4 rounded-xl" style="background:${p.color}08;border:1px solid ${p.color}20">
+              <h4 class="font-display font-600 text-sm mb-3" style="color:${p.color}">${sec.title}</h4>
+              <ul class="space-y-1.5">
+                ${sec.items.map(item => `
+                  <li class="flex gap-2 text-sm text-steel-400">
+                    <span style="color:${p.color};flex-shrink:0">›</span>
+                    <span>${item}</span>
+                  </li>`).join('')}
+              </ul>
+            </div>
+          `).join('')}
+        </div>
+      </div>
+    </div>
+  `).join('');
+}
+
+function showPillar(idx) {
+  document.querySelectorAll('.pillar-panel').forEach(p => p.classList.add('hidden'));
+  document.querySelectorAll('.pillar-tab').forEach((t, i) => {
+    if (i === idx) {
+      t.classList.add('active', 'bg-blue-600/20', 'border-blue-500/40', 'text-blue-300');
+      t.classList.remove('border-steel-700/40', 'text-steel-400');
+    } else {
+      t.classList.remove('active', 'bg-blue-600/20', 'border-blue-500/40', 'text-blue-300');
+      t.classList.add('border-steel-700/40', 'text-steel-400');
+    }
+  });
+  document.getElementById('panel-' + idx).classList.remove('hidden');
+}
+
+// ─── MATRIX ─────────────────────────────────────────────────────────────────
+const obsMap = {
+  0: "— Sin evaluar",
+  1: "Riesgo significativo. Requiere plan de mitigación.",
+  2: "Capacidad moderada. Supervisar durante la ejecución.",
+  3: "Fortaleza confirmada. Condición favorable.",
+};
+const dimColors = {
+  "Técnica": "#60a5fa",
+  "Organizacional": "#a78bfa",
+  "Legal": "#00ff9d",
+  "Viabilidad": "#fbbf24",
+};
+
+function buildMatrix() {
+  const tbody = document.getElementById('matrix-body');
+  tbody.innerHTML = matrixCriteria.map((c, i) => `
+    <tr class="border-b border-navy-800/50 hover:bg-navy-800/30 transition-colors">
+      <td class="py-3 px-4 text-sm text-slate-300">${c.label}</td>
+      <td class="py-3 px-3 text-center">
+        <span class="text-xs px-2 py-0.5 rounded font-600" style="color:${dimColors[c.dim]};background:${dimColors[c.dim]}18;border:1px solid ${dimColors[c.dim]}30">${c.dim}</span>
+      </td>
+      <td class="py-3 px-3 text-center">
+        <div class="matrix-cell score-0 inline-flex items-center justify-center w-16 h-8 rounded" id="cell-${i}" onclick="cycleScore(${i})">—</div>
+      </td>
+      <td class="py-3 px-4 text-xs text-steel-500 italic" id="obs-${i}">${obsMap[0]}</td>
+    </tr>
+  `).join('');
+  updateMatrixResult();
+  document.getElementById('max-score').textContent = matrixCriteria.length * 3;
+}
+
+function cycleScore(i) {
+  matrixScores[i] = (matrixScores[i] + 1) % 4;
+  const cell = document.getElementById('cell-' + i);
+  const s = matrixScores[i];
+  cell.className = `matrix-cell score-${s} inline-flex items-center justify-center w-16 h-8 rounded`;
+  cell.textContent = s === 0 ? '—' : s === 1 ? '1 ●' : s === 2 ? '2 ●' : '3 ●';
+  document.getElementById('obs-' + i).textContent = obsMap[s];
+  updateMatrixResult();
+}
+
+function updateMatrixResult() {
+  const filled = matrixScores.filter(s => s > 0);
+  const total = filled.reduce((a, b) => a + b, 0);
+  const max = matrixCriteria.length * 3;
+  document.getElementById('total-score').textContent = total;
+  const pct = filled.length === 0 ? 0 : Math.round((total / (filled.length * 3)) * 100);
+  document.getElementById('matrix-progress').style.width = pct + '%';
+  const verdict = document.getElementById('matrix-verdict');
+  if (filled.length < 6) {
+    verdict.textContent = 'Evalúa más criterios'; verdict.className = 'font-display font-700 text-lg text-steel-500';
+  } else if (pct >= 80) {
+    verdict.textContent = '✓ Alta Factibilidad — Proceder'; verdict.style.color = '#00ff9d';
+  } else if (pct >= 55) {
+    verdict.textContent = '⚠ Factibilidad Media — Revisar riesgos'; verdict.style.color = '#fbbf24';
+  } else {
+    verdict.textContent = '✗ Baja Factibilidad — Rediseñar'; verdict.style.color = '#f43f5e';
+  }
+}
+
+function resetMatrix() {
+  matrixScores = new Array(matrixCriteria.length).fill(0);
+  buildMatrix();
+}
+
+// ─── IMPACT MATRIX ──────────────────────────────────────────────────────────
+function buildImpactMatrix() {
+  ['q1','q2','q3','q4'].forEach(q => {
+    const container = document.getElementById(q + '-items');
+    container.innerHTML = impactItems[q].map(item =>
+      `<div class="text-xs text-steel-300 bg-navy-900/50 rounded px-2 py-1">• ${item}</div>`
+    ).join('');
+  });
+}
+
+// ─── CASE STUDIES ───────────────────────────────────────────────────────────
+function buildCases() {
+  const container = document.getElementById('case-cards');
+  container.innerHTML = caseStudies.map((c, i) => {
+    const tagBg = c.tagColor === 'rose' ? '#f43f5e' : '#00ff9d';
+    return `
+    <div class="flip-card" id="flip-${i}">
+      <div class="flip-inner">
+        <!-- FRONT -->
+        <div class="flip-front card cursor-pointer border-${c.tagColor === 'rose' ? 'rose-500' : 'neon-500'}/20 hover:border-${c.tagColor === 'rose' ? 'rose-500' : 'neon-500'}/50 flex flex-col" onclick="document.getElementById('flip-${i}').classList.toggle('flipped')">
+          <div class="text-4xl mb-4">${c.emoji}</div>
+          <div class="text-xs px-2 py-0.5 rounded inline-block mb-3 font-display font-600" style="background:${tagBg}18;color:${tagBg};border:1px solid ${tagBg}30">${c.tag}</div>
+          <h3 class="font-display font-800 text-2xl text-white mb-3">${c.title}</h3>
+          <p class="text-steel-400 text-sm flex-1">${c.front}</p>
+          <div class="mt-4 text-xs font-display font-600 flex items-center gap-1" style="color:${tagBg}">
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 3h4a2 2 0 012 2v14a2 2 0 01-2 2h-4M10 17l5-5-5-5M15 12H3"/></svg>
+            Ver análisis completo
+          </div>
+        </div>
+        <!-- BACK -->
+        <div class="flip-back cursor-pointer" style="background:${tagBg}08;border:1px solid ${tagBg}30;" onclick="document.getElementById('flip-${i}').classList.toggle('flipped')">
+          <div class="text-sm font-display font-700 mb-4" style="color:${tagBg}">${c.back_title}</div>
+          <div class="space-y-3 mb-4">
+            ${c.analysis.map(a => `
+              <div class="flex gap-3 items-start">
+                <span class="text-lg flex-shrink-0">${a.icon}</span>
+                <div>
+                  <p class="font-display font-600 text-xs text-white mb-0.5">${a.label}</p>
+                  <p class="text-steel-400 text-xs">${a.text}</p>
+                </div>
+              </div>
+            `).join('')}
+          </div>
+          <div class="p-3 rounded-lg text-xs text-steel-300 italic" style="background:${tagBg}10;border:1px solid ${tagBg}20">
+            💡 <strong style="color:${tagBg}">Lección:</strong> ${c.lesson}
+          </div>
+          <div class="mt-3 text-xs font-display font-600 text-steel-500">← Clic para volver</div>
+        </div>
+      </div>
+    </div>
+    `;
+  }).join('');
+}
+
+// ─── QUIZ ────────────────────────────────────────────────────────────────────
+function buildQuestion(idx) {
+  const q = quizQuestions[idx];
+  const container = document.getElementById('quiz-container');
+  const answered = quizSelected[idx] !== null;
+  container.innerHTML = `
+    <h3 class="font-display font-600 text-lg text-white mb-6">${q.q}</h3>
+    <div class="space-y-3">
+      ${q.options.map((opt, oi) => {
+        let cls = 'quiz-option';
+        if (answered) {
+          if (oi === q.correct) cls += ' correct';
+          else if (oi === quizSelected[idx]) cls += ' incorrect';
+        }
+        return `<div class="${cls}" onclick="selectAnswer(${idx},${oi})" id="opt-${idx}-${oi}">${opt}</div>`;
+      }).join('')}
+    </div>
+    ${answered ? `<div class="mt-5 p-4 rounded-lg bg-navy-800/60 border border-navy-700/40 text-sm text-steel-300">${q.explanation}</div>` : ''}
+  `;
+  document.getElementById('quiz-counter').textContent = `Pregunta ${idx+1} de ${quizQuestions.length}`;
+  document.getElementById('quiz-progress').style.width = ((idx+1)/quizQuestions.length*100) + '%';
+  document.getElementById('btn-prev').disabled = idx === 0;
+  document.getElementById('btn-next').disabled = !answered;
+  if (idx === quizQuestions.length - 1 && answered) {
+    document.getElementById('btn-next').textContent = 'Ver Resultados →';
+  } else {
+    document.getElementById('btn-next').textContent = 'Siguiente →';
+  }
+}
+
+function selectAnswer(qIdx, optIdx) {
+  if (quizSelected[qIdx] !== null) return;
+  quizSelected[qIdx] = optIdx;
+  buildQuestion(qIdx);
+}
+
+function nextQuestion() {
+  if (currentQuestion < quizQuestions.length - 1) {
+    currentQuestion++;
+    buildQuestion(currentQuestion);
+  } else {
+    showQuizResult();
+  }
+}
+
+function prevQuestion() {
+  if (currentQuestion > 0) {
+    currentQuestion--;
+    buildQuestion(currentQuestion);
+  }
+}
+
+function showQuizResult() {
+  const correct = quizSelected.filter((ans, i) => ans === quizQuestions[i].correct).length;
+  const total = quizQuestions.length;
+  document.getElementById('quiz-result').classList.remove('hidden');
+  document.getElementById('quiz-final-score').textContent = `${correct}/${total}`;
+  const pct = (correct / total) * 100;
+  let verdict = '';
+  if (pct >= 87) verdict = '🏆 Excelente dominio. Estás listo para liderar análisis de factibilidad.';
+  else if (pct >= 62) verdict = '📈 Buen nivel. Refuerza los conceptos donde tuviste errores.';
+  else verdict = '📚 Revisa los módulos teóricos antes de continuar. ¡La práctica hace al maestro!';
+  document.getElementById('quiz-verdict-text').textContent = verdict;
+}
+
+function resetQuiz() {
+  currentQuestion = 0;
+  quizSelected = new Array(quizQuestions.length).fill(null);
+  document.getElementById('quiz-result').classList.add('hidden');
+  buildQuestion(0);
+}
+
+// ─── INIT ────────────────────────────────────────────────────────────────────
+window.addEventListener('DOMContentLoaded', () => {
+  buildTimeline();
+  buildPillars();
+  buildMatrix();
+  buildImpactMatrix();
+  buildCases();
+  buildQuestion(0);
+});
+</script>
+</body>
+</html>
